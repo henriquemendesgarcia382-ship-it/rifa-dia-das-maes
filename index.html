@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rifa Dia das Mães</title>
+
+<style>
+body{
+  font-family: Arial;
+  text-align:center;
+  background: linear-gradient(135deg,#ff4d6d,#ff8fab);
+  color:white;
+}
+
+.grid{
+  display:grid;
+  grid-template-columns: repeat(10,1fr);
+  gap:8px;
+  max-width:500px;
+  margin:20px auto;
+}
+
+button{
+  padding:10px;
+  border:none;
+  border-radius:8px;
+  font-weight:bold;
+  cursor:pointer;
+}
+
+.livre{background:#38b000;}
+.reservado{background:#ffaa00;}
+.pago{background:#d00000;color:white;}
+
+#form{
+  display:none;
+  background:white;
+  color:black;
+  padding:15px;
+  border-radius:10px;
+  max-width:300px;
+  margin:auto;
+}
+
+input{
+  margin:5px;
+  padding:8px;
+  width:90%;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🎁 Rifa Dia das Mães</h1>
+<p>Escolha seu número por apenas R$1,00</p>
+
+<div class="grid" id="numeros"></div>
+
+<div id="form">
+  <h3>Preencha seus dados</h3>
+  <input id="nome" placeholder="Nome"><br>
+  <input id="celular" placeholder="Celular"><br>
+  <button onclick="gerarPix()">Gerar Pix</button>
+</div>
+
+<div id="pix"></div>
+
+<script>
+
+let numeroSelecionado = null;
+
+function render(){
+  const grid = document.getElementById("numeros");
+  grid.innerHTML = "";
+
+  for(let i=1;i<=100;i++){
+    let btn = document.createElement("button");
+    btn.innerText = i.toString().padStart(2,'0');
+    btn.className = "livre";
+
+    btn.onclick = () => selecionar(i);
+
+    grid.appendChild(btn);
+  }
+}
+
+function selecionar(numero){
+  numeroSelecionado = numero;
+  document.getElementById("form").style.display = "block";
+}
+
+async function gerarPix(){
+  const nome = document.getElementById("nome").value;
+  const celular = document.getElementById("celular").value;
+
+  if(!nome || !celular){
+    alert("Preencha todos os dados!");
+    return;
+  }
+
+  try{
+    const res = await fetch("https://SEU-SERVIDOR.repl.co/comprar", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({
+        numero: numeroSelecionado,
+        nome,
+        celular
+      })
+    });
+
+    const data = await res.json();
+
+    document.getElementById("pix").innerHTML = `
+      <h3>Pagamento Pix</h3>
+      <p>Escaneie o QR Code:</p>
+      <img src="data:image/png;base64,${data.qr_base64}" width="200"/>
+      <p>Ou copie o código:</p>
+      <textarea style="width:90%">${data.qr}</textarea>
+    `;
+
+  }catch(e){
+    alert("Erro ao gerar pagamento");
+  }
+}
+
+render();
+
+</script>
+
+</body>
+</html>
